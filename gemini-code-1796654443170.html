@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trener Słownictwa — Gap-Fill + Import Listy</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --error: #dc2626;
+      --error-bg: #fee2e2;
+      --warning: #d97706;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover { background: #f8fafc; border-color: #cbd5e1; }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    select {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .quiz-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .badge.custom { background: #fef3c7; color: #b45309; }
+    .badge.hard { background: var(--error-bg); color: var(--error); }
+
+    .prompt-pl {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #0f172a;
+    }
+
+    .sentence-box {
+      font-size: 1.15rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      line-height: 1.7;
+    }
+
+    .gap-slot {
+      display: inline-block;
+      min-width: 110px;
+      border-bottom: 2px dashed var(--primary);
+      color: var(--primary);
+      font-weight: 700;
+      text-align: center;
+      padding: 0 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 12px 16px;
+      font-size: 1.05rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus { border-color: var(--primary); }
+    input[type="text"].correct { border-color: var(--success); background: var(--success-bg); }
+    input[type="text"].wrong { border-color: var(--error); background: var(--error-bg); }
+
+    .hint-text {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--warning);
+      font-weight: 600;
+    }
+
+    .feedback {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .feedback.visible { display: block; }
+    .feedback.correct { background: var(--success-bg); border: 1px solid #86efac; color: #14532d; }
+    .feedback.wrong { background: var(--error-bg); border: 1px solid #fca5a5; color: #7f1d1d; }
+
+    .feedback-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 6px; }
+    .feedback-sub { font-size: 0.92rem; opacity: 0.92; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border-radius: var(--radius);
+      max-width: 720px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+    }
+
+    .help-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .help-box code {
+      background: #e2e8f0;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { background: #f8fafc; font-weight: 700; position: sticky; top: 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Trener Słownictwa — Gap-Fill</h1>
+    <div class="header-actions">
+      <button class="primary" onclick="openImportModal()">+ Dograj słówka z listy</button>
+      <button onclick="openListModal()">Lista słówek (<span id="total-count-btn">0</span>)</button>
+      <button onclick="resetProgress()" title="Wyczyść statystyki">Resetuj wynik</button>
+    </div>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <span class="stat-label">Pula aktywna</span>
+      <span class="stat-value" id="stat-pool">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Opanowane</span>
+      <span class="stat-value" id="stat-mastered" style="color: var(--success)">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Trudne / Błędne</span>
+      <span class="stat-value" id="stat-hard" style="color: var(--error)">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Seria poprawnych</span>
+      <span class="stat-value" id="stat-streak">0</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <select id="mode-select" onchange="pickNextCard()">
+      <option value="all">Tryb: Wszystkie słówka</option>
+      <option value="unmastered">Tryb: Jeszcze nieopanowane</option>
+      <option value="hard">Tryb: Tylko trudne / błędne</option>
+      <option value="custom">Tryb: Tylko dograne własne</option>
+    </select>
+
+    <select id="category-select" onchange="pickNextCard()">
+      <option value="ALL">Kategoria: Wszystkie</option>
+    </select>
+  </div>
+
+  <div class="quiz-card" id="quiz-card">
+    <div class="badge-row">
+      <div>
+        <span class="badge" id="card-category">Kategoria</span>
+        <span class="badge custom" id="card-custom-badge" style="display:none;">Własne</span>
+        <span class="badge hard" id="card-hard-badge" style="display:none;">Do powtórki</span>
+      </div>
+      <span style="font-size: 0.85rem; color: var(--muted);" id="card-index">1 / 95</span>
+    </div>
+
+    <div class="prompt-pl" id="prompt-pl">Tłumaczenie...</div>
+
+    <div class="sentence-box" id="sentence-box">
+      Zdanie z <span class="gap-slot">...</span> do uzupełnienia.
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="answer-input" placeholder="Wpisz angielskie słowo lub zwrot..." autocomplete="off" spellcheck="false" />
+      <button class="primary" id="check-btn" onclick="checkAnswer()">Sprawdź (Enter)</button>
+      <button id="hint-btn" onclick="showHint()">Podpowiedź</button>
+      <button id="reveal-btn" onclick="revealAnswer()">Pokaż odpowiedź</button>
+    </div>
+
+    <div class="hint-text" id="hint-text"></div>
+
+    <div class="feedback" id="feedback-box">
+      <div class="feedback-title" id="feedback-title"></div>
+      <div class="feedback-sub" id="feedback-sub"></div>
+      <div style="margin-top: 12px;">
+        <button class="primary" onclick="pickNextCard()">Następne słówko (Enter) →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DOGRYWANIE SŁÓWEK -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Dograj nowe słówka z listy</h3>
+      <button onclick="closeImportModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="help-box">
+        <strong>Obsługiwane formaty wklejanej listy (po 1 pozycji w wierszu):</strong><br/>
+        1. <code>słówko - tłumaczenie</code> (np. <code>reluctant - niechętny</code>)<br/>
+        2. <code>słówko = tłumaczenie | zdanie z luką ___</code> (opcjonalne własne zdanie przykładowe)<br/>
+        3. <strong>Surowa historia słownika</strong> (naprzemienne linie angielskie i polskie, tak jak w Twojej poprzedniej liście — aplikacja sama połączy pary lub pozwoli uzupełnić brakujące znaczenie).
+      </div>
+
+      <label style="font-weight: 600; font-size: 0.9rem;">Kategoria dla nowych słówek:</label>
+      <input type="text" id="import-category" value="Dograne" placeholder="np. Biznes, C1, Moja lista" />
+
+      <label style="font-weight: 600; font-size: 0.9rem;">Wklej listę słówek:</label>
+      <textarea id="import-textarea" placeholder="np.
+scrutinize - dokładnie badać
+bottleneck - wąskie gardło | Shipping delays became a major ___ for production.
+mitigate - łagodzić"></textarea>
+
+      <div id="import-preview" style="font-size: 0.88rem; color: var(--success); font-weight: 600;"></div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeImportModal()">Anuluj</button>
+      <button class="primary" onclick="processImport()">Dodaj do bazy</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LISTA SŁÓWEK -->
+<div class="modal-backdrop" id="list-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Baza słówek (<span id="modal-list-count">0</span>)</h3>
+      <div style="display:flex; gap:8px;">
+        <button onclick="exportCustomWords()" title="Eksportuj dograne słówka do pliku tekstowego">Eksportuj własne</button>
+        <button onclick="closeListModal()">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <input type="text" id="search-list" placeholder="Szukaj słówka lub tłumaczenia..." oninput="renderWordTable()" />
+      <div style="max-height: 55vh; overflow-y: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Angielski</th>
+              <th>Polski</th>
+              <th>Kategoria</th>
+              <th>Status</th>
+              <th>Akcja</th>
+            </tr>
+          </thead>
+          <tbody id="word-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_WORDS = [
+  { en: "compute", pl: "obliczać, przeliczać", cat: "Technika & Praca", sentence: "The system needs a few seconds to ___ the final tax amount.", sentencePl: "System potrzebuje kilku sekund, aby obliczyć ostateczną kwotę podatku." },
+  { en: "operative", pl: "działający, obowiązujący / pracownik operacyjny", cat: "Technika & Praca", sentence: "The new safety regulations become ___ starting next Monday.", sentencePl: "Nowe przepisy bezpieczeństwa zaczynają obowiązywać od przyszłego poniedziałku." },
+  { en: "veil", pl: "welon, zasłona / przesłaniać", cat: "Rzeczowniki", sentence: "A thick ___ of morning mist covered the entire valley.", sentencePl: "Gęsta zasłona porannej mgły pokryła całą dolinę." },
+  { en: "meticulous", pl: "pedantyczny, skrupulatny, drobiazgowy", cat: "Przymiotniki", sentence: "She is extremely ___ when checking financial spreadsheets.", sentencePl: "Jest niezwykle skrupulatna podczas sprawdzania arkuszy finansowych." },
+  { en: "housing estate", alt: ["estate", "neighborhood"], pl: "osiedle mieszkaniowe", cat: "Miejsca", sentence: "They bought a quiet apartment on a newly built ___.", sentencePl: "Kupili ciche mieszkanie na nowo wybudowanym osiedlu." },
+  { en: "cash register", alt: ["checkout", "till", "cash desk"], pl: "kasa (sklepowa / biletowa)", cat: "Miejsca", sentence: "Please take your items to the ___ to pay.", sentencePl: "Proszę zanieść zakupy do kasy, aby zapłacić." },
+  { en: "get going", pl: "zbierać się (do wyjścia), ruszać", cat: "Phrasal Verbs", sentence: "It is getting late, so we should really ___.", sentencePl: "Robi się późno, więc naprawdę powinniśmy się zbierać." },
+  { en: "hail", pl: "grad", cat: "Natura", sentence: "Sudden ___ damaged several cars parked outside.", sentencePl: "Nagły grad uszkodził kilka samochodów zaparkowanych na zewnątrz." },
+  { en: "fishing rod", alt: ["rod"], pl: "wędka", cat: "Rzeczowniki", sentence: "He packed his ___ and headed down to the lake at dawn.", sentencePl: "Spakował wędkę i o świcie ruszył nad jezioro." },
+  { en: "gear wheel", alt: ["cogwheel", "gear"], pl: "koło zębate", cat: "Technika & Praca", sentence: "A broken ___ caused the entire conveyor belt to stop.", sentencePl: "Złamane koło zębate spowodowało zatrzymanie całej taśmy produkcyjnej." },
+  { en: "crumble", alt: ["crumbles"], pl: "kruszyć się (kruszy)", cat: "Czasowniki", sentence: "Old dry plaster easily ___ when you drill into the wall.", sentencePl: "Stary, suchy tynk łatwo się kruszy, gdy wiercisz w ścianie." },
+  { en: "wasps", alt: ["wasp"], pl: "osy", cat: "Natura", sentence: "Be careful around the terrace because ___ built a nest under the roof.", sentencePl: "Uważaj na tarasie, bo osy zbudowały gniazdo pod dachem." },
+  { en: "mold", alt: ["mould"], pl: "pleśń", cat: "Natura", sentence: "Poor ventilation in the bathroom often leads to black ___.", sentencePl: "Słaba wentylacja w łazience często prowadzi do powstawania czarnej pleśni." },
+  { en: "latitude", pl: "szerokość geograficzna / swoboda działania", cat: "Rzeczowniki", sentence: "Managers are given considerable ___ in how they organize their teams.", sentencePl: "Menedżerowie mają sporą swobodę w sposobie organizowania swoich zespołów." },
+  { en: "acute", pl: "ostry, gwałtowny, dotkliwy", cat: "Przymiotniki", sentence: "The region is facing an ___ shortage of skilled engineers.", sentencePl: "Region zmaga się z dotkliwym niedoborem wykwalifikowanych inżynierów." },
+  { en: "gossip", pl: "plotki, plotkować", cat: "Rzeczowniki", sentence: "Never believe office ___ until you verify the facts yourself.", sentencePl: "Nigdy nie wierz w biurowe plotki, dopóki sam nie sprawdzisz faktów." },
+  { en: "mice", pl: "myszy", cat: "Natura", sentence: "In autumn, field ___ often try to get into warm garages.", sentencePl: "Jesienią myszy polne często próbują dostać się do ciepłych garaży." },
+  { en: "rodents", alt: ["rodent"], pl: "gryzonie", cat: "Natura", sentence: "All food supplies must be stored in sealed containers to deter ___.", sentencePl: "Wszystkie zapasy żywności muszą być przechowywane w szczelnych pojemnikach, aby odstraszyć gryzonie." },
+  { en: "carried out", alt: ["carry out"], pl: "przeprowadzony, wykonany (przeprowadzać)", cat: "Phrasal Verbs", sentence: "The inspection was ___ by an independent auditor.", sentencePl: "Kontrola została przeprowadzona przez niezależnego audytora." },
+  { en: "bring about", pl: "spowodować, wywołać, doprowadzić do czegoś", cat: "Phrasal Verbs", sentence: "New automation tools helped ___ a significant drop in costs.", sentencePl: "Nowe narzędzia automatyzacji pomogły doprowadzić do znacznego spadku kosztów." },
+  { en: "bring down", pl: "obniżyć coś / obalić kogoś", cat: "Phrasal Verbs", sentence: "Switching suppliers allowed us to ___ production expenses by 15%.", sentencePl: "Zmiana dostawców pozwoliła nam obniżyć koszty produkcji o 15%." },
+  { en: "taken", pl: "zajęty / zabrany", cat: "Czasowniki", sentence: "Sorry, that seat is already ___.", sentencePl: "Przepraszam, to miejsce jest już zajęte." },
+  { en: "create", pl: "tworzyć, kreować", cat: "Czasowniki", sentence: "Our goal is to ___ a reliable supply chain across Europe.", sentencePl: "Naszym celem jest stworzenie niezawodnego łańcucha dostaw w całej Europie." },
+  { en: "take up", pl: "podjąć (hobby, temat), zająć (czas, miejsce)", cat: "Phrasal Verbs", sentence: "He decided to ___ cycling to improve his running endurance.", sentencePl: "Postanowił podjąć jazdę na rowerze, aby poprawić wytrzymałość biegową." },
+  { en: "take forward", pl: "posunąć sprawę do przodu, kontynuować projekt", cat: "Phrasal Verbs", sentence: "We agreed on the budget and are ready to ___ the proposal.", sentencePl: "Uzgodniliśmy budżet i jesteśmy gotowi posunąć propozycję do przodu." },
+  { en: "drop in", alt: ["pop in", "come over"], pl: "wpaść (z wizytą)", cat: "Phrasal Verbs", sentence: "Feel free to ___ for a coffee whenever you are in town.", sentencePl: "Wpadnij śmiało na kawę, kiedy tylko będziesz w mieście." },
+  { en: "yeast", pl: "drożdże", cat: "Jedzenie", sentence: "Fresh ___ makes the pizza dough rise evenly.", sentencePl: "Świeże drożdże sprawiają, że ciasto na pizzę równomiernie wyrasta." },
+  { en: "quince", pl: "pigwa", cat: "Jedzenie", sentence: "Autumn ___ makes an aromatic addition to hot tea.", sentencePl: "Jesienna pigwa stanowi aromatyczny dodatek do gorącej herbaty." },
+  { en: "eggplant", alt: ["aubergine"], pl: "bakłażan", cat: "Jedzenie", sentence: "Grilled ___ with olive oil and garlic is a Mediterranean classic.", sentencePl: "Grillowany bakłażan z oliwą i czosnkiem to śródziemnomorski klasyk." },
+  { en: "radish", pl: "rzodkiewka", cat: "Jedzenie", sentence: "Slice some crisp ___ into the spring salad.", sentencePl: "Pokrój trochę chrupiącej rzodkiewki do wiosennej sałatki." },
+  { en: "sweet potatoes", alt: ["sweet potato", "yams"], pl: "bataty (słodkie ziemniaki)", cat: "Jedzenie", sentence: "Roasted ___ are rich in fiber and beta-carotene.", sentencePl: "Pieczone bataty są bogate w błonnik i beta-karoten." },
+  { en: "actuator", pl: "siłownik, element wykonawczy", cat: "Technika & Praca", sentence: "The electric ___ automatically opens and closes the main valve.", sentencePl: "Siłownik elektryczny automatycznie otwiera i zamyka główny zawór." },
+  { en: "robe", pl: "szlafrok, toga, szata", cat: "Rzeczowniki", sentence: "Judges wear a black ___ in the courtroom.", sentencePl: "Sędziowie noszą czarną togę na sali sądowej." },
+  { en: "conflicting", pl: "sprzeczny, kolidujący", cat: "Przymiotniki", sentence: "We received ___ reports regarding the exact delivery date.", sentencePl: "Otrzymaliśmy sprzeczne raporty dotyczące dokładnej daty dostawy." },
+  { en: "punctuation", pl: "interpunkcja", cat: "Język", sentence: "Proper ___ can completely change the meaning of a legal clause.", sentencePl: "Właściwa interpunkcja może całkowicie zmienić znaczenie klauzuli prawnej." },
+  { en: "fields", pl: "pola, dziedziny", cat: "Rzeczowniki", sentence: "She has worked in several ___ of international logistics.", sentencePl: "Pracowała w kilku dziedzinach logistyki międzynarodowej." },
+  { en: "turmoil", pl: "zamęt, zawirowania, chaos", cat: "Biznes & Ekonomia", sentence: "Political ___ caused sudden price swings on the energy market.", sentencePl: "Zawirowania polityczne wywołały nagłe wahania cen na rynku energii." },
+  { en: "buoyant", pl: "ożywiony, optymistyczny (rynek) / utrzymujący się na wodzie", cat: "Biznes & Ekonomia", sentence: "Despite higher interest rates, demand in the warehouse sector remains ___.", sentencePl: "Mimo wyższych stóp procentowych popyt w sektorze magazynowym pozostaje ożywiony." },
+  { en: "volatile", pl: "zmienny, niestabilny, wybuchowy", cat: "Biznes & Ekonomia", sentence: "Raw material prices have been highly ___ over the past quarter.", sentencePl: "Ceny surowców były bardzo zmienne w ciągu ostatniego kwartału." },
+  { en: "plunge", pl: "gwałtowny spadek, runąć w dół", cat: "Biznes & Ekonomia", sentence: "Company shares took a sudden ___ after the weak earnings report.", sentencePl: "Akcje spółki gwałtownie spadły po słabym raporcie finansowym." },
+  { en: "soar", pl: "poszybować w górę, gwałtownie wzrosnąć", cat: "Biznes & Ekonomia", sentence: "Air freight costs tend to ___ just before the holiday season.", sentencePl: "Koszty frachtu lotniczego mają tendencję do gwałtownego wzrostu tuż przed okresem świątecznym." },
+  { en: "slump", pl: "bessa, załamanie, zastój", cat: "Biznes & Ekonomia", sentence: "The construction industry experienced a sharp ___ last winter.", sentencePl: "Branża budowlana doświadczyła ostrego załamania zeszłej zimy." },
+  { en: "loafers", pl: "mokasyny (wsuwane półbuty)", cat: "Rzeczowniki", sentence: "Leather ___ are comfortable enough for travel yet smart enough for meetings.", sentencePl: "Skórzane mokasyny są wystarczająco wygodne w podróży, a jednocześnie eleganckie na spotkania." },
+  { en: "shattered", pl: "zdruzgotany, rozbity w drobny mak, wykończony", cat: "Przymiotniki", sentence: "After running a marathon in the heat, he felt completely ___.", sentencePl: "Po przebiegnięciu maratonu w upale czuł się całkowicie wykończony." },
+  { en: "stock-raising", pl: "hodowla bydła / zwierząt gospodarskich", cat: "Rzeczowniki", sentence: "Traditional ___ remains the main source of income in that rural region.", sentencePl: "Tradycyjna hodowla bydła pozostaje głównym źródłem dochodu w tym wiejskim regionie." },
+  { en: "attract attention", alt: ["draw attention", "catch the eye"], pl: "przyciągać uwagę", cat: "Zwroty", sentence: "A clear, well-designed booth will immediately ___ at the trade fair.", sentencePl: "Przejrzyste, dobrze zaprojektowane stoisko natychmiast przyciągnie uwagę na targach." },
+  { en: "copious", pl: "obfity, bogaty (np. notatki, ilości)", cat: "Przymiotniki", sentence: "She took ___ notes during the technical briefing.", sentencePl: "Zrobiła obfite notatki podczas odprawy technicznej." },
+  { en: "mowing the lawn", alt: ["lawn mowing", "mow the lawn"], pl: "koszenie trawy / trawnika", cat: "Zwroty", sentence: "He spends Saturday mornings ___ before the afternoon sun gets too strong.", sentencePl: "Spędza sobotnie poranki na koszeniu trawy, zanim popołudniowe słońce stanie się zbyt mocne." },
+  { en: "malicious", pl: "złośliwy, szkodliwy (np. oprogramowanie, zamiar)", cat: "Przymiotniki", sentence: "The firewall blocked a ___ attempt to access the company server.", sentencePl: "Zapora sieciowa zablokowała złośliwą próbę dostępu do serwera firmy." },
+  { en: "preposition", pl: "przyimek", cat: "Język", sentence: "Choosing the right ___ after a verb is one of the trickiest parts of English.", sentencePl: "Wybór właściwego przyimka po czasowniku to jedna z najtrudniejszych części angielskiego." },
+  { en: "adhere", pl: "przestrzegać (zasad), przylegać", cat: "Czasowniki", sentence: "All contractors must strictly ___ to local safety standards.", sentencePl: "Wszyscy wykonawcy muszą ściśle przestrzegać lokalnych norm bezpieczeństwa." },
+  { en: "diligent", pl: "pilny, sumienny, pracowity", cat: "Przymiotniki", sentence: "Through ___ preparation, they closed the deal ahead of schedule.", sentencePl: "Dzięki sumiennemu przygotowaniu sfinalizovali umowę przed terminem." },
+  { en: "flourish", pl: "rozkwitać, prosperować", cat: "Czasowniki", sentence: "Local businesses began to ___ once the new highway opened.", sentencePl: "Lokalne firmy zaczęły prosperować, gdy otwarto nową autostradę." },
+  { en: "tranquil", pl: "spokojny, cichy, kojący", cat: "Przymiotniki", sentence: "We rented a ___ cabin overlooking the Austrian lake.", sentencePl: "Wynajęliśmy spokojny domek z widokiem na austriackie jezioro." },
+  { en: "defiance", pl: "bunt, sprzeciw, lekceważenie", cat: "Rzeczowniki", sentence: "They kept the shop open in open ___ of the local council's order.", sentencePl: "Utrzymywali sklep otwarty w jawnym sprzeciwie wobec nakazu lokalnej rady." },
+  { en: "overhead locker", alt: ["storage loft", "overhead storage", "attic"], pl: "pawlacz", cat: "Rzeczowniki", sentence: "We store winter suitcases in the ___ above the hallway.", sentencePl: "Zimowe walizki przechowujemy w pawlaczu nad przedpokojem." },
+  { en: "heirloom", pl: "pamiątka rodzinna, dziedzictwo", cat: "Rzeczowniki", sentence: "This mechanical pocket watch is a cherished family ___.", sentencePl: "Ten mechaniczny zegarek kieszonkowy jest cenną pamiątką rodzinną." },
+  { en: "serene", pl: "pogodny, spokojny, opanowany", cat: "Przymiotniki", sentence: "Despite the airport chaos, she remained completely ___.", sentencePl: "Mimo chaosu na lotnisku pozostała całkowicie opanowana." },
+  { en: "abide", pl: "przestrzegać (abide by) / znosić", cat: "Czasowniki", sentence: "Both parties agreed to ___ by the decision of the arbitrator.", sentencePl: "Obie strony zgodziły się przestrzegać decyzji arbitra." },
+  { en: "arcane", pl: "tajemny, zawiły, zrozumiały dla wtajemniczonych", cat: "Przymiotniki", sentence: "Tax law is full of ___ rules that require a specialist.", sentencePl: "Prawo podatkowe jest pełne zawiłych przepisów, które wymagają specjalisty." },
+  { en: "comprehensible", pl: "zrozumiały, jasny", cat: "Przymiotniki", sentence: "The user manual was rewritten in clear, ___ language.", sentencePl: "Instrukcja obsługi została przepisana jasnym, zrozumiałym językiem." },
+  { en: "eminent", pl: "wybitny, znakomity, znamienity", cat: "Przymiotniki", sentence: "An ___ architect was hired to design the new concert hall.", sentencePl: "Wybitny architekt został zatrudniony do zaprojektowania nowej sali koncertowej." },
+  { en: "notorious", pl: "niesławny, osławiony (znany ze złej strony)", cat: "Przymiotniki", sentence: "That mountain pass is ___ for sudden fog and icy roads.", sentencePl: "Ta przełęcz górska jest niesławna z powodu nagłych mgieł i oblodzonych dróg." },
+  { en: "vicious", pl: "okrutny, zajadły, błędny (vicious circle)", cat: "Przymiotniki", sentence: "Cutting quality to save money often creates a ___ circle of returns.", sentencePl: "Obniżanie jakości w celu oszczędności często tworzy błędne koło zwrotów." },
+  { en: "whirl", pl: "wir, wirować / spróbować czegoś (give it a whirl)", cat: "Rzeczowniki", sentence: "My head was in a ___ after three hours of back-to-back negotiations.", sentencePl: "Miałem mętlik (wir) w głowie po trzech godzinach nieprzerwanych negocjacji." },
+  { en: "moor", alt: ["dock", "berth"], pl: "przycumować", cat: "Czasowniki", sentence: "The captain managed to ___ the yacht safely before the storm hit.", sentencePl: "Kapitan zdołał bezpiecznie przycumować jacht przed nadejściem sztormu." },
+  { en: "mooring line", alt: ["hawser", "mooring rope"], pl: "cuma (lina cumownicza)", cat: "Rzeczowniki", sentence: "A sailor threw the heavy ___ to the crew waiting on the pier.", sentencePl: "Marynarz rzucił ciężką cumę załodze czekającej na nabrzeżu." },
+  { en: "distinguished", pl: "dystyngowany, wybitny, zasłużony", cat: "Przymiotniki", sentence: "He had a long and ___ career in diplomatic service.", sentencePl: "Miał długą i wybitną karierę w służbie dyplomatycznej." },
+  { en: "local", pl: "miejscowy, lokalny", cat: "Przymiotniki", sentence: "We always ask ___ residents where to find the best food.", sentencePl: "Zawsze pytamy miejscowych mieszkańców, gdzie znaleźć najlepsze jedzenie." },
+  { en: "seated", pl: "siedzący, usadzony", cat: "Przymiotniki", sentence: "Please remain ___ until the aircraft comes to a complete stop.", sentencePl: "Prosimy pozostać na miejscach siedzących do całkowitego zatrzymania samolotu." },
+  { en: "artwork", pl: "dzieło sztuki, grafika", cat: "Rzeczowniki", sentence: "The gallery displays contemporary ___ from local painters.", sentencePl: "Galeria prezentuje współczesne dzieła sztuki lokalnych malarzy." },
+  { en: "Norse", pl: "nordycki, staronordycki", cat: "Przymiotniki", sentence: "Thor and Odin are central figures in ___ mythology.", sentencePl: "Thor i Odyn to centralne postacie w mitologii nordyckiej." },
+  { en: "limp", pl: "utykać, kuleć / wiotki", cat: "Czasowniki", sentence: "After twisting his ankle on the trail, he began to ___ noticeably.", sentencePl: "Po skręceniu kostki na szlaku zaczął wyraźnie utykać." },
+  { en: "recreation", pl: "rekreacja, wypoczynek", cat: "Rzeczowniki", sentence: "The city turned the old railway tracks into a green zone for ___.", sentencePl: "Miasto przekształciło stare tory kolejowe w zieloną strefę rekreacji." },
+  { en: "economic", alt: ["economical"], pl: "ekonomiczne, gospodarcze (lub oszczędne)", cat: "Biznes & Ekonomia", sentence: "The government announced a new package of ___ reforms.", sentencePl: "Rząd ogłosił nowy pakiet reform gospodarczych." },
+  { en: "wharf", pl: "nabrzeże portowe, przystań", cat: "Miejsca", sentence: "Fishing boats unloaded their catch along the wooden ___.", sentencePl: "Łodzie rybackie wyładowywały połów wzdłuż drewnianego nabrzeża." },
+  { en: "whist", pl: "wist (gra karciana)", cat: "Rzeczowniki", sentence: "They spent rainy evenings playing ___ by the fireplace.", sentencePl: "Spędzali deszczowe wieczory grając w wista przy kominku." },
+  { en: "city hall", alt: ["town hall"], pl: "ratusz", cat: "Miejsca", sentence: "The historic ___ stands right in the center of the main square.", sentencePl: "Zabytkowy ratusz stoi w samym centrum rynku." },
+  { en: "mayor", pl: "burmistrz, prezydent miasta", cat: "Rzeczowniki", sentence: "The ___ officially opened the new pedestrian bridge yesterday.", sentencePl: "Burmistrz oficjalnie otworzył wczoraj nową kładkę dla pieszych." },
+  { en: "disturbing", pl: "niepokojący, wstrząsający", cat: "Przymiotniki", sentence: "The audit uncovered several ___ discrepancies in the warehouse records.", sentencePl: "Audyt ujawnił kilka niepokojących rozbieżności w ewidencji magazynowej." },
+  { en: "reluctant", pl: "niechętny, oporny", cat: "Przymiotniki", sentence: "Many tenants are ___ to sign long-term contracts without a break clause.", sentencePl: "Wielu najemców jest niechętnych do podpisywania długoterminowych umów bez klauzuli wypowiedzenia." },
+  { en: "wicked", pl: "nikczemny, niegodziwy / świetny (pot.)", cat: "Przymiotniki", sentence: "The villain in the play had a ___ plan to seize the throne.", sentencePl: "Złoczyńca w sztuce miał nikczemny plan przejęcia tronu." },
+  { en: "comparative", pl: "porównawczy / stopień wyższy (gram.)", cat: "Przymiotniki", sentence: "We prepared a ___ analysis of three competing warehouse locations.", sentencePl: "Przygotowaliśmy analizę porównawczą trzech konkurencyjnych lokalizacji magazynowych." },
+  { en: "deathly", pl: "śmiertelnie (blady, cichy)", cat: "Przymiotniki", sentence: "A ___ silence fell over the room when the results were announced.", sentencePl: "Śmiertelna cisza zapadła w pokoju, gdy ogłoszono wyniki." },
+  { en: "infamous", pl: "niesławny, okryty złą sławą", cat: "Przymiotniki", sentence: "London's Tower was once ___ as a royal prison.", sentencePl: "Londyńska Tower była niegdyś niesławna jako królewskie więzienie." },
+  { en: "bizarre", pl: "dziwaczny, osobliwy", cat: "Przymiotniki", sentence: "It was a ___ coincidence that we booked the exact same flight.", sentencePl: "To był dziwaczny zbieg okoliczności, że zarezerwowaliśmy dokładnie ten sam lot." },
+  { en: "upsetting", pl: "przygnębiający, denerwujący, przykry", cat: "Przymiotniki", sentence: "Losing luggage at the start of a trip is always ___.", sentencePl: "Zgubienie bagażu na początku podróży jest zawsze przykre." },
+  { en: "parade", pl: "parada, defilada", cat: "Rzeczowniki", sentence: "Thousands of spectators lined Fifth Avenue to watch the ___.", sentencePl: "Tysiące widzów ustawiły się wzdłuż Piątej Alei, aby obejrzeć paradę." },
+  { en: "sincere", pl: "szczery", cat: "Przymiotniki", sentence: "Please accept my ___ apologies for the delay in replying.", sentencePl: "Proszę przyjąć moje szczere przeprosiny za opóźnienie w odpowiedzi." },
+  { en: "woods", pl: "las, lasek", cat: "Natura", sentence: "We took the dog for a long walk through the ___.", sentencePl: "Zabraliśmy psa na długi spacer po lesie." },
+  { en: "stain", alt: ["soil", "dirty", "smudge"], pl: "pobrudzić, poplamić", cat: "Czasowniki", sentence: "Be careful not to ___ your white shirt with espresso.", sentencePl: "Uważaj, aby nie pobrudzić białej koszuli espresso." },
+  { en: "by heart", pl: "na pamięć", cat: "Zwroty", sentence: "Actors have to learn hundreds of lines ___ before opening night.", sentencePl: "Aktorzy muszą nauczyć się setek kwestii na pamięć przed premierą." },
+  { en: "entice", pl: "kusić, wabić, zachęcać", cat: "Czasowniki", sentence: "Shops use big discounts to ___ customers inside.", sentencePl: "Sklepy stosują duże zniżki, aby zwabić klientów do środka." },
+  { en: "circus", pl: "cyrk", cat: "Miejsca", sentence: "Acrobats from around the world performed in the traveling ___.", sentencePl: "Akrobaci z całego świata występowali w objazdowym cyrku." },
+  { en: "mansion", pl: "rezydencja, posiadłość, dwór", cat: "Miejsca", sentence: "The historic ___ is surrounded by twenty acres of private gardens.", sentencePl: "Zabytkowa rezydencja jest otoczona dwudziestoma akrami prywatnych ogrodów." }
+];
+
+const STORAGE_KEY_CUSTOM = "vocab_trainer_custom_v1";
+const STORAGE_KEY_PROGRESS = "vocab_trainer_progress_v1";
+
+let allWords = [];
+let progress = {}; // { [enLower]: { mastered: bool, hard: bool } }
+let currentCard = null;
+let answeredCurrent = false;
+let streak = 0;
+
+function loadState() {
+  const savedCustom = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM) || "[]");
+  progress = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
+  allWords = [
+    ...DEFAULT_WORDS.map(w => ({ ...w, custom: false })),
+    ...savedCustom.map(w => ({ ...w, custom: true }))
+  ];
+}
+
+function saveCustomWords() {
+  const customOnly = allWords.filter(w => w.custom);
+  localStorage.setItem(STORAGE_KEY_CUSTOM, JSON.stringify(customOnly));
+}
+
+function saveProgress() {
+  localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progress));
+}
+
+function getWordKey(word) {
+  return word.en.toLowerCase().trim();
+}
+
+function updateCategories() {
+  const select = document.getElementById("category-select");
+  const currentVal = select.value;
+  const cats = [...new Set(allWords.map(w => w.cat))].sort();
+  select.innerHTML = `<option value="ALL">Kategoria: Wszystkie (${allWords.length})</option>` +
+    cats.map(c => {
+      const count = allWords.filter(w => w.cat === c).length;
+      return `<option value="${c}">${c} (${count})</option>`;
+    }).join("");
+  if (cats.includes(currentVal)) select.value = currentVal;
+}
+
+function getFilteredPool() {
+  const mode = document.getElementById("mode-select").value;
+  const cat = document.getElementById("category-select").value;
+
+  return allWords.filter(w => {
+    const st = progress[getWordKey(w)] || {};
+    if (cat !== "ALL" && w.cat !== cat) return false;
+    if (mode === "unmastered" && st.mastered) return false;
+    if (mode === "hard" && !st.hard) return false;
+    if (mode === "custom" && !w.custom) return false;
+    return true;
+  });
+}
+
+function updateStats() {
+  const pool = getFilteredPool();
+  const masteredCount = allWords.filter(w => progress[getWordKey(w)]?.mastered).length;
+  const hardCount = allWords.filter(w => progress[getWordKey(w)]?.hard).length;
+
+  document.getElementById("stat-pool").textContent = pool.length;
+  document.getElementById("stat-mastered").textContent = masteredCount;
+  document.getElementById("stat-hard").textContent = hardCount;
+  document.getElementById("stat-streak").textContent = streak;
+  document.getElementById("total-count-btn").textContent = allWords.length;
+}
+
+function pickNextCard() {
+  updateStats();
+  const pool = getFilteredPool();
+  const input = document.getElementById("answer-input");
+  const feedback = document.getElementById("feedback-box");
+  const hint = document.getElementById("hint-text");
+
+  answeredCurrent = false;
+  input.value = "";
+  input.className = "";
+  input.disabled = false;
+  feedback.className = "feedback";
+  hint.textContent = "";
+
+  if (pool.length === 0) {
+    document.getElementById("prompt-pl").textContent = "Brak słówek w wybranym filtrze!";
+    document.getElementById("sentence-box").innerHTML = "Zmień tryb lub kategorię powyżej, albo dograj nowe słówka z listy.";
+    input.disabled = true;
+    return;
+  }
+
+  let candidates = pool;
+  if (pool.length > 1 && currentCard) {
+    candidates = pool.filter(w => getWordKey(w) !== getWordKey(currentCard));
+  }
+  currentCard = candidates[Math.floor(Math.random() * candidates.length)];
+
+  const st = progress[getWordKey(currentCard)] || {};
+  document.getElementById("card-category").textContent = currentCard.cat;
+  document.getElementById("card-custom-badge").style.display = currentCard.custom ? "inline-block" : "none";
+  document.getElementById("card-hard-badge").style.display = st.hard ? "inline-block" : "none";
+  document.getElementById("card-index").textContent = `Pula: ${pool.length}`;
+  document.getElementById("prompt-pl").textContent = currentCard.pl;
+
+  const formattedSentence = currentCard.sentence.replace("___", `<span class="gap-slot" id="gap-display">______</span>`);
+  document.getElementById("sentence-box").innerHTML = formattedSentence;
+  input.focus();
+}
+
+function normalize(str) {
+  return str.toLowerCase().trim().replace(/\s+/g, " ");
+}
+
+function checkAnswer() {
+  if (!currentCard) return;
+  if (answeredCurrent) {
+    pickNextCard();
+    return;
+  }
+
+  const input = document.getElementById("answer-input");
+  const userAns = normalize(input.value);
+  if (!userAns) return;
+
+  const accepted = [currentCard.en, ...(currentCard.alt || [])].map(normalize);
+  const isCorrect = accepted.includes(userAns);
+  const key = getWordKey(currentCard);
+  if (!progress[key]) progress[key] = {};
+
+  answeredCurrent = true;
+  document.getElementById("gap-display").textContent = currentCard.en;
+
+  const feedback = document.getElementById("feedback-box");
+  const fTitle = document.getElementById("feedback-title");
+  const fSub = document.getElementById("feedback-sub");
+
+  if (isCorrect) {
+    input.classList.add("correct");
+    feedback.className = "feedback visible correct";
+    fTitle.textContent = `✓ Świetnie! Poprawna odpowiedź: ${currentCard.en}`;
+    streak++;
+    progress[key].mastered = true;
+    progress[key].hard = false;
+  } else {
+    input.classList.add("wrong");
+    feedback.className = "feedback visible wrong";
+    fTitle.textContent = `✗ Niepoprawnie. Oczekiwano: ${currentCard.en}`;
+    streak = 0;
+    progress[key].hard = true;
+    progress[key].mastered = false;
+  }
+
+  const altInfo = currentCard.alt && currentCard.alt.length ? ` (Akceptowane też: ${currentCard.alt.join(", ")})` : "";
+  fSub.textContent = `${currentCard.sentencePl}${altInfo}`;
+
+  saveProgress();
+  updateStats();
+}
+
+function revealAnswer() {
+  if (!currentCard || answeredCurrent) return;
+  const key = getWordKey(currentCard);
+  if (!progress[key]) progress[key] = {};
+  progress[key].hard = true;
+  progress[key].mastered = false;
+  streak = 0;
+  saveProgress();
+
+  answeredCurrent = true;
+  document.getElementById("answer-input").value = currentCard.en;
+  document.getElementById("answer-input").classList.add("wrong");
+  document.getElementById("gap-display").textContent = currentCard.en;
+
+  const feedback = document.getElementById("feedback-box");
+  feedback.className = "feedback visible wrong";
+  document.getElementById("feedback-title").textContent = `Odsłonięto odpowiedź: ${currentCard.en}`;
+  document.getElementById("feedback-sub").textContent = `${currentCard.sentencePl} (Słówko trafiło do zakładki Trudne / Błędne)`;
+  updateStats();
+}
+
+function showHint() {
+  if (!currentCard) return;
+  const clean = currentCard.en.trim();
+  const words = clean.split(" ");
+  const masked = words.map(w => w[0] + "•".repeat(Math.max(1, w.length - 1))).join(" ");
+  document.getElementById("hint-text").textContent = `Podpowiedź: ${masked} (${clean.length} znaków)`;
+  document.getElementById("answer-input").focus();
+}
+
+/* IMPORT NOWYCH SŁÓWEK */
+function openImportModal() {
+  document.getElementById("import-preview").textContent = "";
+  document.getElementById("import-modal").classList.add("open");
+  document.getElementById("import-textarea").focus();
+}
+
+function closeImportModal() {
+  document.getElementById("import-modal").classList.remove("open");
+}
+
+function looksPolish(str) {
+  return /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(str);
+}
+
+function processImport() {
+  const raw = document.getElementById("import-textarea").value;
+  const category = document.getElementById("import-category").value.trim() || "Dograne";
+  const lines = raw.split(/\r?\n/).map(l => l.replace(/\uFFFC/g, "").trim()).filter(Boolean);
+
+  if (lines.length === 0) return;
+
+  const existingKeys = new Set(allWords.map(getWordKey));
+  let added = 0;
+  let skipped = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    let en = "";
+    let pl = "";
+    let sentence = "";
+
+    if (line.includes("|")) {
+      const [pairPart, sentPart] = line.split("|").map(s => s.trim());
+      line = pairPart;
+      sentence = sentPart || "";
+    }
+
+    const sepMatch = line.match(/^(.+?)\s*(?:-|–|—|=|:)\s*(.+)$/);
+    if (sepMatch) {
+      en = sepMatch[1].trim();
+      pl = sepMatch[2].trim();
+    } else if (i + 1 < lines.length && !lines[i + 1].match(/^(.+?)\s*(?:-|–|—|=|:)\s*(.+)$/) && looksPolish(lines[i + 1]) && !looksPolish(line)) {
+      en = line;
+      pl = lines[i + 1];
+      i++;
+    } else {
+      en = line;
+      pl = "(brak tłumaczenia — wpisz angielskie słowo)";
+    }
+
+    if (!en) continue;
+    const key = en.toLowerCase();
+    if (existingKeys.has(key)) {
+      skipped++;
+      continue;
+    }
+
+    if (!sentence || !sentence.includes("___")) {
+      sentence = `Complete the sentence with the correct word for "${pl}": ___.`;
+    }
+
+    allWords.push({
+      en,
+      pl,
+      cat: category,
+      sentence,
+      sentencePl: `Znaczenie: ${pl}`,
+      custom: true
+    });
+    existingKeys.add(key);
+    added++;
+  }
+
+  saveCustomWords();
+  updateCategories();
+  updateStats();
+
+  document.getElementById("import-textarea").value = "";
+  document.getElementById("import-preview").textContent =
+    `Dodano ${added} nowych słówek!${skipped > 0 ? ` (Pominięto ${skipped} duplikatów)` : ""}`;
+
+  if (added > 0) {
+    setTimeout(() => {
+      closeImportModal();
+      document.getElementById("mode-select").value = "custom";
+      pickNextCard();
+    }, 900);
+  }
+}
+
+/* LISTA SŁÓWEK */
+function openListModal() {
+  document.getElementById("list-modal").classList.add("open");
+  renderWordTable();
+}
+
+function closeListModal() {
+  document.getElementById("list-modal").classList.remove("open");
+}
+
+function renderWordTable() {
+  const q = document.getElementById("search-list").value.toLowerCase().trim();
+  const tbody = document.getElementById("word-table-body");
+  const filtered = allWords.filter(w =>
+    w.en.toLowerCase().includes(q) || w.pl.toLowerCase().includes(q) || w.cat.toLowerCase().includes(q)
+  );
+  document.getElementById("modal-list-count").textContent = filtered.length;
+
+  tbody.innerHTML = filtered.map(w => {
+    const key = getWordKey(w);
+    const st = progress[key] || {};
+    let status = "Nowe";
+    if (st.mastered) status = "✅ Opanowane";
+    else if (st.hard) status = "⚠️ Trudne";
+
+    const delBtn = w.custom
+      ? `<button style="padding:3px 8px; font-size:0.78rem; color:var(--error);" onclick="deleteCustomWord('${key.replace(/'/g, "\\'")}')">Usuń</button>`
+      : "—";
+
+    return `
+      <tr>
+        <td><strong>${w.en}</strong></td>
+        <td>${w.pl}</td>
+        <td>${w.cat}</td>
+        <td>${status}</td>
+        <td>${delBtn}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function deleteCustomWord(key) {
+  allWords = allWords.filter(w => getWordKey(w) !== key);
+  delete progress[key];
+  saveCustomWords();
+  saveProgress();
+  updateCategories();
+  updateStats();
+  renderWordTable();
+}
+
+function exportCustomWords() {
+  const custom = allWords.filter(w => w.custom);
+  if (custom.length === 0) {
+    alert("Brak dogranych własnych słówek do wyeksportowania.");
+    return;
+  }
+  const text = custom.map(w => `${w.en} - ${w.pl} | ${w.sentence}`).join("\n");
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "moje-dograne-slowka.txt";
+  a.click();
+}
+
+function resetProgress() {
+  if (!confirm("Czy na pewno wyzerować statystyki opanowanych i trudnych słówek? (Dograne słówka pozostaną w bazie)")) return;
+  progress = {};
+  streak = 0;
+  saveProgress();
+  pickNextCard();
+}
+
+document.getElementById("answer-input").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    checkAnswer();
+  }
+});
+
+loadState();
+updateCategories();
+pickNextCard();
+</script>
+</body>
+</html>
